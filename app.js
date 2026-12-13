@@ -2,7 +2,7 @@
  * TPay - Modern White & Sky Blue Fintech Portal
  * Strict Sequential Flow:
  * Phase 1: Pure Fullscreen Splash -> Phase 2: Fullscreen Password (2009) -> Phase 3: Dashboard & Account
- * User: Sufiyan Ali | PIN: 2009 | Balance: 500k
+ * User: Talha Hussain | PIN: 2009 | Balance: 500k
  */
 
 const DEFAULT_BALANCE = 500000.00;
@@ -67,19 +67,19 @@ class TPayPortal {
 
   // --- Persistence & 24h Auto-Refill ---
   loadBalance() {
-    const saved = localStorage.getItem("tpay_sufiyan_balance") || localStorage.getItem("tpay_hassan_balance");
+    const saved = localStorage.getItem("tpay_talha_balance") || localStorage.getItem("tpay_sufiyan_balance") || localStorage.getItem("tpay_hassan_balance");
     return saved !== null ? parseFloat(saved) : DEFAULT_BALANCE;
   }
 
   saveBalance(amt) {
     this.balance = amt;
-    localStorage.setItem("tpay_sufiyan_balance", amt.toString());
-    localStorage.setItem("tpay_sufiyan_last_cycle", Date.now().toString());
+    localStorage.setItem("tpay_talha_balance", amt.toString());
+    localStorage.setItem("tpay_talha_last_cycle", Date.now().toString());
     this.updateBalanceDisplay();
   }
 
   check24hAutoReplenish() {
-    const lastCycle = localStorage.getItem("tpay_sufiyan_last_cycle") || localStorage.getItem("tpay_hassan_last_cycle");
+    const lastCycle = localStorage.getItem("tpay_talha_last_cycle") || localStorage.getItem("tpay_sufiyan_last_cycle") || localStorage.getItem("tpay_hassan_last_cycle");
     const now = Date.now();
     const oneDay = 24 * 60 * 60 * 1000;
 
@@ -89,7 +89,7 @@ class TPayPortal {
   }
 
   loadTransactions() {
-    const saved = localStorage.getItem("tpay_sufiyan_txs") || localStorage.getItem("tpay_hassan_txs");
+    const saved = localStorage.getItem("tpay_talha_txs") || localStorage.getItem("tpay_sufiyan_txs") || localStorage.getItem("tpay_hassan_txs");
     if (saved) {
       try {
         const txs = JSON.parse(saved);
@@ -107,7 +107,7 @@ class TPayPortal {
   }
 
   saveTransactions() {
-    localStorage.setItem("tpay_sufiyan_txs", JSON.stringify(this.transactions));
+    localStorage.setItem("tpay_talha_txs", JSON.stringify(this.transactions));
     this.renderTransactions();
   }
 
@@ -207,15 +207,17 @@ class TPayPortal {
     // Modals
     this.modalOfficialReceipt = document.getElementById("modalOfficialReceipt");
 
-    // Ticket Receipt Elements (Raqmi style)
+    // Digital E-Receipt Slip Elements
     this.receiptScreen = document.getElementById("receiptScreen");
     this.btnBackFromReceipt = document.getElementById("btnBackFromReceipt");
     this.receiptDispAmount = document.getElementById("receiptDispAmount");
     this.receiptDispTime = document.getElementById("receiptDispTime");
     this.receiptDispRecipient = document.getElementById("receiptDispRecipient");
     this.receiptDispAccount = document.getElementById("receiptDispAccount");
+    this.receiptDispBank = document.getElementById("receiptDispBank");
     this.receiptDispRef = document.getElementById("receiptDispRef");
     this.receiptDispChannel = document.getElementById("receiptDispChannel");
+    this.receiptDispPurpose = document.getElementById("receiptDispPurpose");
     this.receiptDispSender = document.getElementById("receiptDispSender");
     this.receiptDestIcon = document.getElementById("receiptDestIcon");
     this.btnShareReceipt = document.getElementById("btnShareReceipt");
@@ -240,7 +242,7 @@ class TPayPortal {
     // Profile & Notifications
     if (this.btnUserProfile) {
       this.btnUserProfile.addEventListener("click", () => {
-        this.notify("Sufiyan Ali • Account PK92 TPAY 8822 2009");
+        this.notify("Talha Hussain • Account PK92 TPAY 8822 2009");
       });
     }
 
@@ -303,7 +305,7 @@ class TPayPortal {
 
     if (this.btnTriggerRequest) {
       this.btnTriggerRequest.addEventListener("click", () => {
-        this.notify("Payment link generated: tpay.me/sufiyan_ali");
+        this.notify("Payment link generated: tpay.me/talha_hussain");
       });
     }
 
@@ -760,7 +762,7 @@ class TPayPortal {
       this.showScreen("dashboardScreen");
       this.enteredPin = "";
       this.updatePinDots();
-      this.notify("Welcome back, Sufiyan Ali");
+      this.notify("Welcome back, Talha Hussain");
     }, 250);
   }
 
@@ -820,14 +822,16 @@ class TPayPortal {
       item.addEventListener("click", () => {
         const cleanAmt = tx.amount.replace('-', '').replace('+', '').trim();
         const partyName = tx.title.replace('Transfer to ', '').replace('Received from ', '');
+        const inferredBank = tx.bank || tx.meta.split('•')[0].trim();
         this.showReceiptModal({
-          amountStr: `Rs. ${cleanAmt.replace('.00', '')}`,
-          timestamp: tx.date,
+          amountStr: `PKR ${cleanAmt}`,
+          timestamp: tx.fullTimestamp || tx.date,
           recipient: partyName.toUpperCase(),
-          accountMask: "*2009",
-          bank: tx.meta.split('•')[0].trim(),
+          accountMask: tx.accountMask || "*2009",
+          bank: inferredBank,
           ref: tx.id,
-          channel: "Raast"
+          channel: "SBP Raast Instant",
+          purpose: tx.purpose || "Family / Personal Transfer"
         });
       });
 
@@ -889,19 +893,20 @@ class TPayPortal {
       // 9-digit Raast Transaction ID
       const refId = Math.floor(400000000 + Math.random() * 590000000).toString();
 
-      // Format date like: "Sent at 6:53 PM on 17 Oct 26"
+      // Format date like: "14 Dec 2026 • 02:05 AM"
       const now = new Date();
       let hours = now.getHours();
       let minutes = now.getMinutes();
       const ampm = hours >= 12 ? 'PM' : 'AM';
       hours = hours % 12;
       hours = hours ? hours : 12;
+      const paddedHours = hours < 10 ? '0' + hours : hours;
       minutes = minutes < 10 ? '0' + minutes : minutes;
       const day = now.getDate();
       const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
       const month = monthNames[now.getMonth()];
-      const year = now.getFullYear().toString().slice(-2);
-      const formattedTimestamp = `Sent at ${hours}:${minutes} ${ampm} on ${day} ${month} ${year}`;
+      const fullYear = now.getFullYear();
+      const formattedTimestamp = `${day} ${month} ${fullYear} • ${paddedHours}:${minutes} ${ampm}`;
       const txDisplayDate = `Today, ${hours}:${minutes} ${ampm}`;
 
       // Add to transaction feed
@@ -911,6 +916,10 @@ class TPayPortal {
         type: "send",
         amount: `-${this.formatCurrency(amount)}`,
         date: txDisplayDate,
+        fullTimestamp: formattedTimestamp,
+        accountMask: last4,
+        bank: bank,
+        purpose: purpose,
         meta: `${bank} • Raast Instant`
       };
       this.transactions.unshift(newTx);
@@ -931,15 +940,16 @@ class TPayPortal {
       // Show top push notification banner
       this.showPushNotification(`₨ ${this.formatCurrency(amount).replace('.00', '')} successfully sent to ${recipientName.toUpperCase()} via Raast!`);
 
-      // Switch directly to receipt voucher screen!
+      // Switch directly to realistic e-receipt slip!
       this.showReceiptModal({
-        amountStr: `Rs. ${this.formatCurrency(amount).replace('.00', '')}`,
+        amountStr: `PKR ${this.formatCurrency(amount)}`,
         timestamp: formattedTimestamp,
         recipient: recipientName.toUpperCase(),
         accountMask: last4,
         bank: bank,
         ref: refId,
-        channel: "Raast"
+        channel: "SBP Raast Instant",
+        purpose: purpose
       });
     }, 750);
   }
@@ -1131,15 +1141,17 @@ class TPayPortal {
     </svg>`;
   }
 
-  // --- Show Exact Ticket Receipt ---
+  // --- Show Realistic E-Receipt Slip ---
   showReceiptModal(data) {
     if (this.receiptDispAmount) this.receiptDispAmount.textContent = data.amountStr;
     if (this.receiptDispTime) this.receiptDispTime.textContent = data.timestamp;
     if (this.receiptDispRecipient) this.receiptDispRecipient.textContent = data.recipient;
     if (this.receiptDispAccount) this.receiptDispAccount.textContent = data.accountMask;
+    if (this.receiptDispBank) this.receiptDispBank.textContent = data.bank || "Easypaisa";
     if (this.receiptDispRef) this.receiptDispRef.textContent = data.ref;
-    if (this.receiptDispChannel) this.receiptDispChannel.textContent = data.channel;
-    if (this.receiptDispSender) this.receiptDispSender.textContent = "Sufiyan Ali";
+    if (this.receiptDispChannel) this.receiptDispChannel.textContent = data.channel || "SBP Raast Instant";
+    if (this.receiptDispPurpose) this.receiptDispPurpose.textContent = data.purpose || "Family / Personal Transfer";
+    if (this.receiptDispSender) this.receiptDispSender.textContent = "Talha Hussain";
     if (this.receiptDestIcon) {
       this.receiptDestIcon.innerHTML = this.getBankIconHtml(data.bank);
     }
@@ -1154,16 +1166,18 @@ class TPayPortal {
 
   // --- Share / Copy Receipt ---
   shareReceipt() {
-    const amt = this.receiptDispAmount ? this.receiptDispAmount.textContent : "Rs. 260";
+    const amt = this.receiptDispAmount ? this.receiptDispAmount.textContent : "PKR 260.00";
     const toName = this.receiptDispRecipient ? this.receiptDispRecipient.textContent : "Beneficiary";
+    const toBank = this.receiptDispBank ? this.receiptDispBank.textContent : "Easypaisa";
     const toAcct = this.receiptDispAccount ? this.receiptDispAccount.textContent : "";
     const ref = this.receiptDispRef ? this.receiptDispRef.textContent : "";
     const time = this.receiptDispTime ? this.receiptDispTime.textContent : "";
-    const sender = this.receiptDispSender ? this.receiptDispSender.textContent : "Sufiyan Ali";
+    const purpose = this.receiptDispPurpose ? this.receiptDispPurpose.textContent : "Transfer";
+    const sender = this.receiptDispSender ? this.receiptDispSender.textContent : "Talha Hussain";
 
     const shareData = {
       title: "TPay Raast Payment Receipt",
-      text: `✅ Payment of ${amt} successfully sent to ${toName} (${toAcct}) via Raast Instant.\nSender: ${sender}\nTransaction ID: ${ref}\n${time}\nProcessed Securely By Raqami Islamic Digital Bank.`
+      text: `✅ Money Sent Successfully\nAmount: ${amt}\nFrom: ${sender} (TPay ••2009)\nTo: ${toName} (${toBank} ${toAcct})\nPurpose: ${purpose}\nReference No: ${ref}\nDate & Time: ${time}\nAuthorized via SBP Raast Instant Transfer.`
     };
 
     if (navigator.share) {
